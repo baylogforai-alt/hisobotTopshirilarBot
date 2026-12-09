@@ -344,3 +344,11 @@ Foydalanuvchi: yukka narx kerak bo'lsa ruxsatli hodim (Samandar) deklarantga so'
 - **Testlar:** 2-noy-2026 (dushanba): `npm test` — smoke **285/285**, bayoma **1175/1175**, handler xatosi 0; Postgres 17 da smoke ham o'tgan (1-noy, yakshanbaga bog'liq 1 tadan tashqari). Yakuniy ko'rib chiqishdan keyin tuzatilgan: eslatma deklarant bo'yicha bitta ro'yxat (oldin har so'rov o'z soati bilan alohida kelardi), eskirgan `pq:x0` boshqa sessiyani tozalamaydi, bayroqsiz deklarant, tarix kartochkalari, so'rovchi statistikasi.
 - **Doirada yo'q:** mijoz javobi, KPI, Web App, CRM feed, deklarantni boshqasiga o'tkazish (bekor + qayta so'rash).
 - **Deploy:** `node --check` barcha `src/*.js` (§11), keyin §24 bo'yicha tarif tanlangach. Yangi jadval/ustunlar faqat qo'shuvchi migratsiya.
+
+## 26. 9-dek-2026: Deklarant hodimlar botdan chiqarildi (funksiya qoldi)
+Foydalanuvchi: «deklarantlarni olib tashla botdan» → tanlov: «Faqat odamlarni» («💲 Narxlar» funksiyasi, deklarant roli kodda qoladi).
+`fixes.js` `chiqar-deklarantlar-20261209` (`multi: true` — yangi: mos kelganlarning hammasiga, 0 ta bo'lsa ham bajarilgan hisoblanadi):
+faol `is_declarant=1` hodimlar — faqat deklarant (`isDeclarantOnly`) bo'lsa `deactivate` (ma'lumotlari arxivda), boshqa roli bor (HR/rahbar/admin) bo'lsa
+faqat `setDeclarant(false)`. Bot keyingi ishga tushganda bir marta bajariladi; logda `[fix] chiqar-deklarantlar-20261209: …`.
+Ularga tayinlangan ochiq narx so'rovlari ochiq qoladi (nofaol deklarantga eslatma bormaydi, «Barcha ochiq» da ⚠️) — so'rovchi bekor qilib qayta so'raydi.
+Smoke +4 («deklarantlar fix: ...»). `npm test` — 321/321 + 1176/1176.

@@ -1231,6 +1231,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   session.clear(1000);
   mark = sent.length; await send(cbq(50005, 'as:decl'));
   ok('deklarant: «as:decl» oddiy hodimga yopiq', !allText(50005, mark).includes('Qaysi deklarantga'));
+  // 9-dek: bir martalik fix — faqat deklarantlar botdan chiqariladi, boshqa roli bor deklarantdan faqat belgi olinadi
+  {
+    const fixes = require('../src/fixes');
+    const target = 'chiqar-deklarantlar-20261209';
+    for (const f of fixes.FIXES) if (f.id !== target) await db.setSetting(`fix:${f.id}`, 'smoke');
+    const headDecl = (await employees.listActive()).find((e) => e.role === 'head' && Number(e.is_declarant) !== 1);
+    await employees.setDeclarant(headDecl.id, true);
+    const plain = (await employees.listActive()).find((e) => e.role === 'employee' && Number(e.is_declarant) !== 1 && Number(e.id) !== Number(nod.id));
+    await fixes.run();
+    const nodAfter = await employees.byId(nod.id);
+    const headAfter = await employees.byId(headDecl.id);
+    ok('deklarantlar fix: faqat deklarant — botdan chiqarildi', Number(nodAfter.active) === 0);
+    ok('deklarantlar fix: rahbar+deklarant — faol qoldi, belgisi olindi', Number(headAfter.active) === 1 && Number(headAfter.is_declarant) === 0);
+    ok('deklarantlar fix: oddiy hodimga tegilmadi', Number((await employees.byId(plain.id)).active) === 1);
+    ok('deklarantlar fix: faol deklarant qolmadi, belgilandi', (await employees.listDeclarants()).length === 0 && Boolean(await db.getSetting(`fix:${target}`)));
+  }
   await employees.deactivate(nod.id);
 
   await sleep(50);

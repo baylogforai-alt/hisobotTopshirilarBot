@@ -43,6 +43,7 @@ const transferTg = async (e, to) => {
  * Har biri `settings` da `fix:<id>` bilan belgilanadi va qayta bajarilmaydi
  * (keyin botdan qo'lda o'zgartirilgan holat buzilmaydi).
  * Moslik aniq 1 ta hodim bo'lmasa — hech narsa qilinmaydi, logga yoziladi va keyingi ishga tushishda yana urinadi.
+ * multi: true — mos kelganlarning hammasiga (0 ta bo'lsa ham bajarilgan hisoblanadi).
  */
 const FIXES = [
   // 23-sen-2026: Rahmatulloh botdan chiqarildi (ishdan ketgan — ma'lumotlari arxivda qoladi)
@@ -67,6 +68,9 @@ const FIXES = [
   { id: 'chiqar-odilxon-eski-20261029', action: 'deactivate', match: (e) => Number(e.tg_id) === 8726834955 },
   // 31-okt-2026: Samandar (sotuv menejeri) narx so'ray oladi — «💲 Narxlar» bo'limi
   { id: 'samandar-narx-20261031', action: 'askPrice', match: (e) => Number(e.tg_id) === 8254184544 },
+  // 9-dek-2026: deklarantlar botdan chiqarildi (ishdan ketgan — ma'lumotlari arxivda qoladi); «💲 Narxlar» funksiyasi qoladi.
+  // Faqat deklarant bo'lganlar — chiqariladi; boshqa roli ham bor (HR, rahbar, admin) — faqat deklarant belgisi olinadi
+  { id: 'chiqar-deklarantlar-20261209', action: 'dropDeclarant', multi: true, match: (e) => Number(e.is_declarant) === 1 },
 ];
 
 const run = async () => {
@@ -74,6 +78,18 @@ const run = async () => {
   for (const f of FIXES) {
     if (await db.getSetting(`fix:${f.id}`)) continue;
     const hits = all.filter((e) => Number(e.active) === 1 && f.match(e));
+    if (f.multi) {
+      for (const e of hits) {
+        if (f.action === 'dropDeclarant') {
+          if (employees.isDeclarantOnly(e)) await employees.deactivate(e.id);
+          else await employees.setDeclarant(e.id, false);
+        }
+        console.log(`[fix] ${f.id}: ${e.full_name} (${e.tg_id}) → ${f.action}`);
+      }
+      await db.setSetting(`fix:${f.id}`, hits.map((e) => `${e.id} ${e.full_name}`).join(', ') || '—');
+      all = await employees.listAll();
+      continue;
+    }
     if (hits.length !== 1) {
       console.warn(`[fix] ${f.id}: ${hits.length} ta mos hodim (${hits.map((e) => e.full_name).join(', ') || '—'}) — o'tkazib yuborildi`);
       continue;
