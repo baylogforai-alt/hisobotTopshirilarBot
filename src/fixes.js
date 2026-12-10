@@ -68,6 +68,9 @@ const FIXES = [
   { id: 'chiqar-odilxon-eski-20261029', action: 'deactivate', match: (e) => Number(e.tg_id) === 8726834955 },
   // 31-okt-2026: Samandar (sotuv menejeri) narx so'ray oladi — «💲 Narxlar» bo'limi
   { id: 'samandar-narx-20261031', action: 'askPrice', match: (e) => Number(e.tg_id) === 8254184544 },
+  // 10-dek-2026: Islombekning Telegram akkauntini (7802923308, @asadbek_baylog) endi yangi ishchi Asadbek ishlatadi.
+  // Islombek profili (tarixi bilan) arxivga — tg_id bo'shatiladi; shu akkauntga yangi oddiy hodim «Asadbek» ochiladi.
+  { id: 'asadbek-islom-akkaunti-20261210', action: 'handover', newName: 'Asadbek', match: (e) => Number(e.tg_id) === 7802923308 },
   // 9-dek-2026: deklarantlar botdan chiqarildi (ishdan ketgan — ma'lumotlari arxivda qoladi); «💲 Narxlar» funksiyasi qoladi.
   // Faqat deklarant bo'lganlar — chiqariladi; boshqa roli ham bor (HR, rahbar, admin) — faqat deklarant belgisi olinadi
   { id: 'chiqar-deklarantlar-20261209', action: 'dropDeclarant', multi: true, match: (e) => Number(e.is_declarant) === 1 },
@@ -105,6 +108,15 @@ const run = async () => {
     if (f.action === 'quiet') await require('./services/org').setQuiet(e.tg_id, true);
     if (f.action === 'ownTasks') await require('./services/org').setOwnTasksOnly(e.tg_id, true);
     if (f.action === 'askPrice') await employees.setCanAskPrice(e.id, true);
+    if (f.action === 'handover') {
+      // eski egasi — ishdan ketgan, tg_id manfiy (bo'shatiladi); akkaunt sozlamalari (jim rejim va h.k.) yangi odamga o'tmaydi
+      const tg = Number(e.tg_id);
+      await db.query('UPDATE employees SET tg_id = $1, active = 0 WHERE id = $2', [-tg, e.id]);
+      const org = require('./services/org');
+      await org.setQuiet(tg, false);
+      await org.setOwnTasksOnly(tg, false);
+      await employees.add({ tgId: tg, fullName: f.newName, role: 'employee', username: e.username || null });
+    }
     if (f.action === 'position') await employees.setPosition(e.id, f.position);
     if (f.action === 'transfer') {
       await transferTg(e, f.to);

@@ -1247,6 +1247,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('deklarantlar fix: oddiy hodimga tegilmadi', Number((await employees.byId(plain.id)).active) === 1);
     ok('deklarantlar fix: faol deklarant qolmadi, belgilandi', (await employees.listDeclarants()).length === 0 && Boolean(await db.getSetting(`fix:${target}`)));
   }
+  // 10-dek: Islombek akkaunti (7802923308) endi Asadbekniki — eski profil arxivga, shu akkauntga yangi oddiy hodim
+  {
+    const fixes = require('../src/fixes');
+    const target = 'asadbek-islom-akkaunti-20261210';
+    for (const f of fixes.FIXES) if (f.id !== target) await db.setSetting(`fix:${f.id}`, 'smoke');
+    await db.setSetting(`fix:${target}`, ''); // oldingi blok hammasini belgilab qo'ygan
+    const { employee: isl } = await employees.add({ tgId: 7802923308, fullName: 'Islombek', position: 'Dasturchi', role: 'head', username: 'asadbek_baylog', isHr: true });
+    await require('../src/services/org').setQuiet(7802923308, true);
+    await fixes.run();
+    const old = await employees.byId(isl.id);
+    const asad = await employees.byTgId(7802923308);
+    ok('asadbek fix: Islombek profili arxivda (nofaol, tg bo\'shatilgan, ismi qoldi)', Number(old.active) === 0 && Number(old.tg_id) === -7802923308 && old.full_name === 'Islombek');
+    ok('asadbek fix: shu akkauntda yangi oddiy hodim «Asadbek»', Boolean(asad) && Number(asad.id) !== Number(isl.id) && asad.full_name === 'Asadbek'
+      && asad.role === 'employee' && Number(asad.is_hr) === 0 && Number(asad.is_declarant) === 0 && Number(asad.active) === 1 && asad.username === 'asadbek_baylog');
+    ok("asadbek fix: eski egasining jim rejimi yangi odamga o'tmadi", !(await require('../src/services/org').isQuiet(7802923308)));
+    await employees.deactivate(asad.id);
+  }
   await employees.deactivate(nod.id);
 
   await sleep(50);

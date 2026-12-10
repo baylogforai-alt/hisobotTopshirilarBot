@@ -15,7 +15,8 @@ const HODIMLAR = [
   { tgId: 8254184544, fullName: 'Samandar', position: 'Sotuv menejeri' },
   { tgId: 5934117099, fullName: 'Akbarali', position: 'Marketolog' },
   { tgId: 7963610051, fullName: 'Durdona', position: 'Operator' },
-  { tgId: 7802923308, fullName: 'Islombek', position: 'Dasturchi' },
+  // 7802923308 — 10-dek-2026 dan Asadbek (yangi ishchi) ishlatadi; Islombek profili arxivda (fixes.js asadbek-islom-akkaunti-20261210)
+  { tgId: 7802923308, fullName: 'Asadbek' },
   // 7956294912 Rahmatullo (buxgalter) — 23-sen-2026 botdan chiqarildi, qayta qo'shilmasin
 ];
 

@@ -352,3 +352,12 @@ faol `is_declarant=1` hodimlar — faqat deklarant (`isDeclarantOnly`) bo'lsa `d
 faqat `setDeclarant(false)`. Bot keyingi ishga tushganda bir marta bajariladi; logda `[fix] chiqar-deklarantlar-20261209: …`.
 Ularga tayinlangan ochiq narx so'rovlari ochiq qoladi (nofaol deklarantga eslatma bormaydi, «Barcha ochiq» da ⚠️) — so'rovchi bekor qilib qayta so'raydi.
 Smoke +4 («deklarantlar fix: ...»). `npm test` — 321/321 + 1176/1176.
+
+## 27. 10-dek-2026: Islombek akkaunti (7802923308, @asadbek_baylog) → yangi ishchi Asadbek, oddiy hodim
+Foydalanuvchi: «@asadbek_baylog ni oddiy xodim qilib qo'y; Asadbek yangi ishchi, Islomning Telegramini ishlatyapti».
+`fixes.js` `asadbek-islom-akkaunti-20261210` (action `handover`, deklarantlar fix'idan oldin): Islombek profili tarixi bilan arxivda qoladi
+(`active=0`, `tg_id = -7802923308` — bo'shatiladi), jim rejim / «faqat o'z topshiriqlari» sozlamalari o'chiriladi, shu tg_id ga yangi hodim
+«Asadbek» (role=employee, HR/deklarant yo'q, lavozimsiz, bo'limsiz — kartochkadan belgilanadi) qo'shiladi. `hodimlar.js` da 7802923308 → «Asadbek».
+Bilib qo'ying: Islombek bergan topshiriqlar (`created_by` = shu tg_id) endi «bergan: Asadbek» bo'lib ko'rinadi (TG_COLUMNS ko'chirilmadi).
+⚠️ Agar prod'da `ADMIN_IDS` ichida 7802923308 bo'lsa — Railway Variables'dan olib tashlash kerak, aks holda akkaunt baribir direktor huquqida qoladi.
+Smoke +3 («asadbek fix: ...»). `npm test` — 324/324 + 1176/1176.
