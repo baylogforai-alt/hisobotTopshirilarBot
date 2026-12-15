@@ -344,3 +344,13 @@ Foydalanuvchi: yukka narx kerak bo'lsa ruxsatli hodim (Samandar) deklarantga so'
 - **Testlar:** 2-noy-2026 (dushanba): `npm test` — smoke **285/285**, bayoma **1175/1175**, handler xatosi 0; Postgres 17 da smoke ham o'tgan (1-noy, yakshanbaga bog'liq 1 tadan tashqari). Yakuniy ko'rib chiqishdan keyin tuzatilgan: eslatma deklarant bo'yicha bitta ro'yxat (oldin har so'rov o'z soati bilan alohida kelardi), eskirgan `pq:x0` boshqa sessiyani tozalamaydi, bayroqsiz deklarant, tarix kartochkalari, so'rovchi statistikasi.
 - **Doirada yo'q:** mijoz javobi, KPI, Web App, CRM feed, deklarantni boshqasiga o'tkazish (bekor + qayta so'rash).
 - **Deploy:** `node --check` barcha `src/*.js` (§11), keyin §24 bo'yicha tarif tanlangach. Yangi jadval/ustunlar faqat qo'shuvchi migratsiya.
+
+## 29. 15-dek-2026: 📨 CRM'dan xabar — `POST /crm/notify` (✅ 12:09 deploy, `187ebc5` → `d79e287c`; zaxira `..\missiya-bot-zaxiralar\missiya-20261215-0707-crm-notify-oldi.dump` 36 jadval)
+BAYLOG egasi: «@topshirila_hisobot — AXLIYOR shu botda bor, shu botga har 2 soatda «Baylog ERP'da narx berilmagan mahsulotlar bor» deb xabarnoma jo'natib tursin».
+- `services/crmNotify.js` `notifyFromCrm(bot, body)`: `{to:'names', names[], text, button?}` — faol hodimlar ISM bo'yicha (birinchi so'z, kirill→lotin, x→h — CRM
+  `kpi-merge.ts nameKey` bilan bir qoida; aniq teng, bo'lmasa yagona ≥4 harfli bosh qism; ikkilangan/topilmagan → `unmatched`) yoki `{to:'declarants'}` (📑 belgilar).
+  Matn oddiy matn — HTML qochiriladi; tugma faqat `https://`. Bazaga yozmaydi. Javob `{ok, total, sent, names, unmatched}`; log `[crm] xabar: …`.
+- `health.handleCrm(req, res, pathname, url, bot)` — `/crm/notify` POST (`x-crm-secret`), `bot` `web/server.js` dan uzatiladi; bot yo'q → 503.
+- CRM tomoni (1.150.0): `decl-bot-remind.ts` — «Deklarantda» sotuv bo'lsa har 2 soatda (09:00–20:00) CRM'dagi `deklarant` rolidagi xodim ismi bilan. Prod'da botdagi ismi «Ahliyor».
+- Smoke +5 («CRM xabar: …», HTTP 200/401 ham). `npm test` — 322/322 + 1176/1176. Deploy commitning toza nusxasidan (`Desktop\BAYLOG\.deploy-missiya`);
+  asosiy papkadagi IaC ishi (CLAUDE.md, railway.json o'chirilgan, `.railway/`) tegilmadi. Bu noutbukda `node_modules` endi bor (`npm ci`).
