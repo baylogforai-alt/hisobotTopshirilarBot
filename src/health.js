@@ -41,9 +41,10 @@ const crmFrom = (url) => {
   return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 };
 
-/** /crm/snapshot, /crm/kpi, /crm/kpi/set ni ishlaydi. true — javob berildi */
-const handleCrm = async (req, res, pathname, url = null) => {
-  const POSTS = ['/crm/kpi/set', '/crm/kpi/extra'];
+/** /crm/snapshot, /crm/kpi, /crm/kpi/set, /crm/notify ni ishlaydi. true — javob berildi.
+ *  POST /crm/notify {to:'names'|'declarants', names?, text, button?} → hodim(lar)ga xabar (services/crmNotify.js, 15-dek-2026) — `bot` kerak */
+const handleCrm = async (req, res, pathname, url = null, bot = null) => {
+  const POSTS = ['/crm/kpi/set', '/crm/kpi/extra', '/crm/notify'];
   if (pathname !== '/crm/snapshot' && pathname !== '/crm/kpi' && !POSTS.includes(pathname)) return false;
   const crmSecret = config.crmApiSecret;
   const method = POSTS.includes(pathname) ? 'POST' : 'GET';
@@ -54,10 +55,15 @@ const handleCrm = async (req, res, pathname, url = null) => {
     const body = await readJson(req);
     if (!body || typeof body !== 'object') { json(res, 400, '{"error":"bad_json"}'); return true; }
     try {
+      if (pathname === '/crm/notify') {
+        const n = await require('./services/crmNotify').notifyFromCrm(bot, body);
+        json(res, n.error ? (n.error === 'no_bot' ? 503 : 400) : 200, n);
+        return true;
+      }
       const r = pathname === '/crm/kpi/set' ? await crmKpi.setFromCrm(body) : await crmKpi.extraFromCrm(body);
       json(res, r.error ? (r.error === 'not_found' ? 404 : 400) : 200, r);
     } catch (err) {
-      console.warn('[crm] KPI sozlab bolmadi:', err.message);
+      console.warn(`[crm] ${pathname} bajarilmadi:`, err.message);
       json(res, 500, '{"error":"server_error"}');
     }
     return true;

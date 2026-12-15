@@ -513,6 +513,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
   }
   ok('CRM KPI: oklad, vaznlar, rejim', mk.mode && mkA.kpi.weights && mkA.kpi.weights.tasks > 0 && 'salary' in mkA.kpi && mkA.defaults);
+  // CRM'dan xabar (/crm/notify, 15-dek-2026) — ism bo'yicha hodimga, matn qochiriladi, tugma faqat https
+  {
+    const cn = require('../src/services/crmNotify');
+    const mark = sent.length;
+    const r1 = await cn.notifyFromCrm(bot, { to: 'names', names: [akbar.full_name.toUpperCase(), 'Zzzzqqq'], text: '🔔 Narx <b>yo\'q</b>: 2 ta', button: { text: 'Ochish', url: 'https://baylog-erp.uz/deklarant' } });
+    const m1 = sent.slice(mark).find((s) => s.method === 'sendMessage' && Number(s.payload.chat_id) === Number(akbar.tg_id));
+    ok('CRM xabar: ism bo\'yicha yetdi, HTML qochirildi, tugma bor, topilmagan ism qaytdi',
+      r1.ok && r1.sent === 1 && r1.names.length === 1 && r1.unmatched.length === 1 && m1 && m1.payload.text.includes('&lt;b&gt;')
+        && JSON.stringify(m1.payload.reply_markup || {}).includes('baylog-erp.uz/deklarant'),
+      JSON.stringify(r1));
+    const mark2 = sent.length;
+    const r2 = await cn.notifyFromCrm(bot, { to: 'names', names: [akbar.full_name], text: 'x', button: { text: 'Ochish', url: 'javascript:alert(1)' } });
+    const m2 = sent.slice(mark2).find((s) => s.method === 'sendMessage');
+    ok('CRM xabar: https bo\'lmagan tugma tashlanadi', r2.ok && m2 && !JSON.stringify(m2.payload.reply_markup || {}).includes('javascript'));
+    ok('CRM xabar: noto\'g\'ri so\'rovlar rad',
+      (await cn.notifyFromCrm(bot, { to: 'all', text: 'x' })).error === 'bad_to'
+        && (await cn.notifyFromCrm(bot, { to: 'names', names: [], text: 'x' })).error === 'bad_to'
+        && (await cn.notifyFromCrm(bot, { to: 'names', names: ['a'], text: '' })).error === 'bad_text'
+        && (await cn.notifyFromCrm(null, { to: 'names', names: ['a'], text: 'x' })).error === 'no_bot');
+    ok('CRM xabar: nameKey (kirill, x→h)', cn.nameKey('Ахлиёр aka') === cn.nameKey('Axliyor') && cn.nameKey('Axliyor') === 'ahliyor');
+    // HTTP: POST /crm/notify — kalit bilan 200, kalitsiz 401 (health.handleCrm + bot)
+    const http = require('http');
+    const srv = http.createServer(async (req, res) => {
+      const u = new URL(req.url, 'http://x');
+      if (!(await require('../src/health').handleCrm(req, res, u.pathname, u, bot))) { res.writeHead(404); res.end(); }
+    });
+    await new Promise((r) => srv.listen(0, r));
+    const port = srv.address().port;
+    const post = (secret) => fetch(`http://127.0.0.1:${port}/crm/notify`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-crm-secret': secret },
+      body: JSON.stringify({ to: 'names', names: [akbar.full_name], text: 'HTTP sinov' }),
+    });
+    const h1 = await post(process.env.CRM_API_SECRET);
+    const h1b = await h1.json();
+    const h2 = await post('notogri');
+    srv.close();
+    ok('CRM xabar: HTTP /crm/notify kalit bilan 200, kalitsiz 401', h1.status === 200 && h1b.sent === 1 && h2.status === 401, JSON.stringify(h1b));
+  }
   // CRM'dan sozlash (/crm/kpi/set) — summa, oklad, boshliq bahosi; KPI summasi = summa × ball / 100 (score)
   const crmKpi = require('../src/services/crmKpi');
   const setR = await crmKpi.setFromCrm({ employeeId: akbar.id, month: time.month(), bonusFund: 1000000, salary: 5000000, headScore: 8, by: 'smoke' });

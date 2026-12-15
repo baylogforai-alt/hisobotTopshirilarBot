@@ -183,7 +183,7 @@ const createServer = ({ bot }) => {
     }
     try {
       if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url, bot);
-      if (await require('../health').handleCrm(req, res, url.pathname, url)) return null;
+      if (await require('../health').handleCrm(req, res, url.pathname, url, bot)) return null;
 
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', { Allow: 'GET' });
       if (url.pathname === '/' || url.pathname === '/health') {
